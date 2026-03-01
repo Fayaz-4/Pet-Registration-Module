@@ -1,6 +1,7 @@
 ﻿import React from 'react'
 import { Link, Route, Routes } from 'react-router-dom'
 import AddPet from './pages/shelter/AddPet'
+import Success from './pages/shelter/Success'
 
 const Dashboard = () => {
   return (
@@ -19,9 +20,11 @@ const Dashboard = () => {
 const App = () => {
   return (
     <Routes>
-      <Route path="/" element={<Dashboard />} />
+      {/* default route goes directly to the registration page */}
+      <Route path="/" element={<AddPet />} />
       <Route path="/shelter/dashboard" element={<Dashboard />} />
       <Route path="/shelter/pets/new" element={<AddPet />} />
+      <Route path="/shelter/success" element={<Success />} />
     </Routes>
   )
 }

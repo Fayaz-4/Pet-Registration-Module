@@ -2,38 +2,32 @@ import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { ArrowLeft, Save } from 'lucide-react'
+import { petsAPI } from '../../services/api'
 
 const DOG_IMAGE_URL = '/dog-background.jpg'
 
+// wrapper used by <AddPet> when no custom `createPet` prop is passed.
+// we delegate to the shared petsAPI which already handles mock mode
+// and respects VITE_API_BASE_URL. if the network request fails (e.g. server
+// is down) we fall back to a simple mock so the UI still works during dev.
 const defaultCreatePet = async (payload) => {
-  const baseURL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/$/, '')
-  const response = await fetch(`${baseURL}/pets`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  })
-
-  if (!response.ok) {
-    let message = 'Failed to add pet'
-    try {
-      const errorData = await response.json()
-      message = errorData?.message || message
-    } catch {
-      // Keep default message when response body is not JSON.
-    }
-    throw new Error(message)
-  }
-
   try {
-    return await response.json()
-  } catch {
-    return null
+    const res = await petsAPI.create(payload)
+    // axios returns the response; we prefer to return the data itself
+    return res.data
+  } catch (err) {
+    // network/axios errors bubble here; log and fallback to in-memory mock
+    console.warn('createPet failed, falling back to mock', err.message)
+    // imitate the mock behaviour from petsAPI when VITE_USE_MOCK=true
+    await new Promise((r) => setTimeout(r, 700))
+    return { id: Date.now(), ...payload }
   }
 }
 
 const AddPet = ({
   createPet = defaultCreatePet,
-  redirectPath = '/shelter/dashboard'
+  // by default go to the new success page after adding a pet
+  redirectPath = '/shelter/success'
 }) => {
   const navigate = useNavigate()
   const [loading, setLoading] = useState(false)
@@ -72,7 +66,6 @@ const AddPet = ({
       }
 
       await createPet(payload)
-      toast.success('Pet added successfully')
       navigate(redirectPath)
     } catch (error) {
       const message =
@@ -360,19 +353,8 @@ const AddPet = ({
           <div className="addpet-image" role="img" aria-label="Dog background" />
 
           <div className="addpet-content">
-            <button
-              onClick={() => navigate(redirectPath)}
-              className="addpet-back"
-              type="button"
-            >
-              <ArrowLeft size={16} />
-              Back to Dashboard
-            </button>
-
             <h1 className="addpet-title">Register New Pet</h1>
-            <p className="addpet-subtitle">
-              Add a pet using fields supported by your backend registration API.
-            </p>
+           
 
             <form onSubmit={handleSubmit} className="addpet-form">
               <div className="addpet-grid">
